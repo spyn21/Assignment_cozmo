@@ -1,0 +1,13 @@
+{
+  "name": "fieldcapture-sync",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Small idempotent local receiver for FieldCapture offline jobs.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

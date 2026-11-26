@@ -1,0 +1,14 @@
+[
+  { "code": "WTR-MAP", "description": "Moisture mapping and source investigation", "unit": "EA" },
+  { "code": "WTR-DRY", "description": "Structural drying equipment, per day", "unit": "day" },
+  { "code": "WTR-CON", "description": "Containment setup, per room", "unit": "room" },
+  { "code": "WTR-REM", "description": "Water extraction, per hour", "unit": "hour" },
+  { "code": "WTR-DMO", "description": "Selective water-damaged material removal", "unit": "sq ft" },
+  { "code": "DRY-CUT", "description": "Remove damaged drywall", "unit": "sq ft" },
+  { "code": "DRY-RPL", "description": "Replace and finish drywall", "unit": "sq ft" },
+  { "code": "INS-RPL", "description": "Replace insulation", "unit": "sq ft" },
+  { "code": "FLR-RMV", "description": "Remove damaged flooring or subfloor", "unit": "sq ft" },
+  { "code": "FLR-RPL", "description": "Replace flooring or subfloor", "unit": "sq ft" },
+  { "code": "CAB-DET", "description": "Detach and reset affected cabinet", "unit": "EA" },
+  { "code": "CLN-ANT", "description": "Antimicrobial cleaning", "unit": "sq ft" }
+]

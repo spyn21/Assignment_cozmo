@@ -1,0 +1,902 @@
+{
+  "project": "FieldCapture",
+  "version": "1.0",
+  "description": "Input and expected-output test fixtures for voice commands, image quality, nameplate extraction, damage classification, notes, confidence handling, job records, offline sync, and SDK lifecycle.",
+  "usage_notes": [
+    "These are expected results for the supplied test inputs, not claims that the application has passed.",
+    "Image tests require real image files at the listed image_path locations. Create or capture images and ensure their ground-truth contents match the fixture.",
+    "For AI extraction tests, compare normalized field values. Confidence values are illustrative targets/ranges and should be calibrated against a labelled evaluation dataset.",
+    "Do not hardcode expected outputs into the application. The application must produce results from actual inputs."
+  ],
+  "conventions": {
+    "confidence_range": [
+      0.0,
+      1.0
+    ],
+    "missing_value": null,
+    "quality_status_values": [
+      "ACCEPT",
+      "RETAKE"
+    ],
+    "sync_status_values": [
+      "PENDING",
+      "SYNCED",
+      "FAILED"
+    ],
+    "test_status_initial": "NOT_RUN"
+  },
+  "test_cases": [
+    {
+      "id": "VC-001",
+      "category": "voice_command",
+      "description": "Recognize nameplate capture command",
+      "input": {
+        "type": "voice_text",
+        "text": "Capture nameplate"
+      },
+      "expected_output": {
+        "command": "CAPTURE_NAMEPLATE",
+        "status": "READY_FOR_CAPTURE"
+      },
+      "assertions": [
+        "command == CAPTURE_NAMEPLATE",
+        "status == READY_FOR_CAPTURE"
+      ]
+    },
+    {
+      "id": "VC-002",
+      "category": "voice_command",
+      "description": "Recognize damage command with room and surface",
+      "input": {
+        "type": "voice_text",
+        "text": "capture damage kitchen wall"
+      },
+      "expected_output": {
+        "command": "CAPTURE_DAMAGE",
+        "room": "Kitchen",
+        "surface": "Wall",
+        "status": "READY_FOR_CAPTURE"
+      },
+      "assertions": [
+        "command == CAPTURE_DAMAGE",
+        "room == Kitchen",
+        "surface == Wall"
+      ]
+    },
+    {
+      "id": "VC-003",
+      "category": "voice_command",
+      "description": "Recognize damage command for bedroom ceiling",
+      "input": {
+        "type": "voice_text",
+        "text": "capture damage bedroom ceiling"
+      },
+      "expected_output": {
+        "command": "CAPTURE_DAMAGE",
+        "room": "Bedroom",
+        "surface": "Ceiling",
+        "status": "READY_FOR_CAPTURE"
+      },
+      "assertions": [
+        "room == Bedroom",
+        "surface == Ceiling"
+      ]
+    },
+    {
+      "id": "VC-004",
+      "category": "voice_command",
+      "description": "Save free-text note",
+      "input": {
+        "type": "voice_text",
+        "text": "note: soft subfloor near the bathroom entrance"
+      },
+      "expected_output": {
+        "command": "ADD_NOTE",
+        "note": "soft subfloor near the bathroom entrance",
+        "status": "SAVED"
+      },
+      "assertions": [
+        "command == ADD_NOTE",
+        "note matches input text after prefix",
+        "status == SAVED"
+      ]
+    },
+    {
+      "id": "VC-005",
+      "category": "voice_command",
+      "description": "Reject unsupported voice command",
+      "input": {
+        "type": "voice_text",
+        "text": "hello assistant"
+      },
+      "expected_output": {
+        "command": "UNKNOWN",
+        "status": "UNSUPPORTED_COMMAND",
+        "message": "Please say capture nameplate, capture damage, or note followed by your note."
+      },
+      "assertions": [
+        "command == UNKNOWN",
+        "status == UNSUPPORTED_COMMAND"
+      ]
+    },
+    {
+      "id": "VC-006",
+      "category": "voice_command",
+      "description": "Handle damage command missing room and surface",
+      "input": {
+        "type": "voice_text",
+        "text": "capture damage"
+      },
+      "expected_output": {
+        "command": "CAPTURE_DAMAGE",
+        "status": "NEEDS_DETAILS",
+        "missing_fields": [
+          "room",
+          "surface"
+        ]
+      },
+      "assertions": [
+        "status == NEEDS_DETAILS",
+        "missing_fields contains room and surface"
+      ]
+    },
+    {
+      "id": "VC-007",
+      "category": "voice_command",
+      "description": "Handle empty voice transcription",
+      "input": {
+        "type": "voice_text",
+        "text": ""
+      },
+      "expected_output": {
+        "command": "UNKNOWN",
+        "status": "EMPTY_INPUT",
+        "message": "Please repeat the command."
+      },
+      "assertions": [
+        "status == EMPTY_INPUT"
+      ]
+    },
+    {
+      "id": "VC-008",
+      "category": "voice_command",
+      "description": "Parse living room floor damage",
+      "input": {
+        "type": "voice_text",
+        "text": "capture damage living room floor"
+      },
+      "expected_output": {
+        "command": "CAPTURE_DAMAGE",
+        "room": "Living Room",
+        "surface": "Floor",
+        "status": "READY_FOR_CAPTURE"
+      },
+      "assertions": [
+        "room == Living Room",
+        "surface == Floor"
+      ]
+    },
+    {
+      "id": "IQ-001",
+      "category": "image_quality",
+      "description": "Accept clear, well-lit nameplate",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/nameplates/lg_clear.jpg",
+        "ground_truth": {
+          "is_clear": true,
+          "lighting": "GOOD",
+          "framing": "GOOD"
+        }
+      },
+      "expected_output": {
+        "quality_status": "ACCEPT",
+        "checks": {
+          "blur": "PASS",
+          "lighting": "PASS",
+          "framing": "PASS"
+        },
+        "retake_required": false
+      },
+      "assertions": [
+        "quality_status == ACCEPT",
+        "retake_required == false"
+      ]
+    },
+    {
+      "id": "IQ-002",
+      "category": "image_quality",
+      "description": "Reject blurry nameplate",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/nameplates/nameplate_blurry.jpg",
+        "ground_truth": {
+          "is_clear": false,
+          "defect": "BLUR"
+        }
+      },
+      "expected_output": {
+        "quality_status": "RETAKE",
+        "checks": {
+          "blur": "FAIL"
+        },
+        "retake_required": true,
+        "message": "Image is too blurry. Hold the camera steady and capture again."
+      },
+      "assertions": [
+        "quality_status == RETAKE",
+        "checks.blur == FAIL",
+        "retake_required == true"
+      ]
+    },
+    {
+      "id": "IQ-003",
+      "category": "image_quality",
+      "description": "Reject very dark image",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/low_light/dark_nameplate.jpg",
+        "ground_truth": {
+          "lighting": "VERY_DARK"
+        }
+      },
+      "expected_output": {
+        "quality_status": "RETAKE",
+        "checks": {
+          "lighting": "FAIL"
+        },
+        "retake_required": true,
+        "message": "Image is too dark. Improve the lighting and capture again."
+      },
+      "assertions": [
+        "quality_status == RETAKE",
+        "checks.lighting == FAIL"
+      ]
+    },
+    {
+      "id": "IQ-004",
+      "category": "image_quality",
+      "description": "Reject overexposed image",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/quality/overexposed.jpg",
+        "ground_truth": {
+          "lighting": "OVEREXPOSED"
+        }
+      },
+      "expected_output": {
+        "quality_status": "RETAKE",
+        "checks": {
+          "exposure": "FAIL"
+        },
+        "retake_required": true
+      },
+      "assertions": [
+        "quality_status == RETAKE",
+        "checks.exposure == FAIL"
+      ]
+    },
+    {
+      "id": "IQ-005",
+      "category": "image_quality",
+      "description": "Reject subject too far away",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/quality/subject_too_far.jpg",
+        "ground_truth": {
+          "framing": "SUBJECT_TOO_SMALL"
+        }
+      },
+      "expected_output": {
+        "quality_status": "RETAKE",
+        "checks": {
+          "framing": "FAIL"
+        },
+        "retake_required": true,
+        "message": "Move closer so the subject fills more of the frame."
+      },
+      "assertions": [
+        "quality_status == RETAKE",
+        "checks.framing == FAIL"
+      ]
+    },
+    {
+      "id": "IQ-006",
+      "category": "image_quality",
+      "description": "Accept clear damage image",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/damage/kitchen_water_damage.jpg",
+        "ground_truth": {
+          "is_clear": true,
+          "lighting": "GOOD",
+          "framing": "GOOD"
+        }
+      },
+      "expected_output": {
+        "quality_status": "ACCEPT",
+        "retake_required": false
+      },
+      "assertions": [
+        "quality_status == ACCEPT",
+        "retake_required == false"
+      ]
+    },
+    {
+      "id": "NP-001",
+      "category": "nameplate_extraction",
+      "description": "Extract all readable nameplate fields",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/nameplates/lg_clear.jpg",
+        "ground_truth": {
+          "manufacturer": "LG",
+          "model": "WMX1234",
+          "serial_number": "SN987654",
+          "manufacture_date": "2023-06"
+        }
+      },
+      "expected_output": {
+        "capture_type": "NAMEPLATE",
+        "manufacturer": {
+          "value": "LG",
+          "min_confidence": 0.8
+        },
+        "model": {
+          "value": "WMX1234",
+          "min_confidence": 0.8
+        },
+        "serial_number": {
+          "value": "SN987654",
+          "min_confidence": 0.8
+        },
+        "manufacture_date": {
+          "value": "2023-06",
+          "min_confidence": 0.75
+        },
+        "status": "SUCCESS"
+      },
+      "assertions": [
+        "manufacturer.value == LG",
+        "model.value == WMX1234",
+        "serial_number.value == SN987654",
+        "manufacture_date.value == 2023-06"
+      ]
+    },
+    {
+      "id": "NP-002",
+      "category": "nameplate_extraction",
+      "description": "Handle missing manufacture date",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/nameplates/date_missing.jpg",
+        "ground_truth": {
+          "manufacturer": "Samsung",
+          "model": "WF80",
+          "serial_number": "SS112233",
+          "manufacture_date": null
+        }
+      },
+      "expected_output": {
+        "capture_type": "NAMEPLATE",
+        "manufacturer": {
+          "value": "Samsung"
+        },
+        "model": {
+          "value": "WF80"
+        },
+        "serial_number": {
+          "value": "SS112233"
+        },
+        "manufacture_date": {
+          "value": null,
+          "confidence": null
+        },
+        "status": "SUCCESS_WITH_MISSING_FIELDS"
+      },
+      "assertions": [
+        "manufacture_date.value == null",
+        "manufacture_date.confidence == null"
+      ]
+    },
+    {
+      "id": "NP-003",
+      "category": "nameplate_extraction",
+      "description": "Do not invent an obscured serial number",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/nameplates/serial_obscured.jpg",
+        "ground_truth": {
+          "manufacturer": "Whirlpool",
+          "serial_number": null
+        }
+      },
+      "expected_output": {
+        "capture_type": "NAMEPLATE",
+        "manufacturer": {
+          "value": "Whirlpool"
+        },
+        "serial_number": {
+          "value": null,
+          "requires_review": true
+        },
+        "status": "SUCCESS_WITH_MISSING_FIELDS"
+      },
+      "assertions": [
+        "serial_number.value == null or explicitly marked uncertain",
+        "serial number is not fabricated"
+      ]
+    },
+    {
+      "id": "NP-004",
+      "category": "nameplate_extraction",
+      "description": "Handle rotated but readable nameplate",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/nameplates/rotated_readable.jpg",
+        "ground_truth": {
+          "manufacturer": "LG",
+          "model": "A100"
+        }
+      },
+      "expected_output": {
+        "capture_type": "NAMEPLATE",
+        "manufacturer": {
+          "value": "LG"
+        },
+        "model": {
+          "value": "A100"
+        },
+        "status": "SUCCESS"
+      },
+      "assertions": [
+        "manufacturer.value == LG",
+        "model.value == A100"
+      ]
+    },
+    {
+      "id": "DM-001",
+      "category": "damage_detection",
+      "description": "Classify kitchen wall water damage",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/damage/kitchen_water_damage.jpg",
+        "context": {
+          "room": "Kitchen",
+          "surface": "Wall"
+        },
+        "ground_truth": {
+          "damage_type": "Water Damage"
+        }
+      },
+      "expected_output": {
+        "capture_type": "DAMAGE",
+        "room": "Kitchen",
+        "surface": "Wall",
+        "damage": {
+          "type": "Water Damage",
+          "description": "Visible water stains on the kitchen wall"
+        },
+        "status": "SUCCESS"
+      },
+      "assertions": [
+        "room == Kitchen",
+        "surface == Wall",
+        "damage.type == Water Damage"
+      ]
+    },
+    {
+      "id": "DM-002",
+      "category": "damage_detection",
+      "description": "Classify bedroom ceiling crack",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/damage/bedroom_ceiling_crack.jpg",
+        "context": {
+          "room": "Bedroom",
+          "surface": "Ceiling"
+        },
+        "ground_truth": {
+          "damage_type": "Crack"
+        }
+      },
+      "expected_output": {
+        "capture_type": "DAMAGE",
+        "room": "Bedroom",
+        "surface": "Ceiling",
+        "damage": {
+          "type": "Crack"
+        },
+        "status": "SUCCESS"
+      },
+      "assertions": [
+        "damage.type == Crack",
+        "room == Bedroom",
+        "surface == Ceiling"
+      ]
+    },
+    {
+      "id": "DM-003",
+      "category": "damage_detection",
+      "description": "Classify bathroom wall mold",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/damage/bathroom_mold.jpg",
+        "context": {
+          "room": "Bathroom",
+          "surface": "Wall"
+        },
+        "ground_truth": {
+          "damage_type": "Mold"
+        }
+      },
+      "expected_output": {
+        "capture_type": "DAMAGE",
+        "room": "Bathroom",
+        "surface": "Wall",
+        "damage": {
+          "type": "Mold"
+        },
+        "status": "SUCCESS"
+      },
+      "assertions": [
+        "damage.type == Mold"
+      ]
+    },
+    {
+      "id": "DM-004",
+      "category": "damage_detection",
+      "description": "Return no damage when none is visible",
+      "input": {
+        "type": "image",
+        "image_path": "test_data/damage/no_damage.jpg",
+        "context": {
+          "room": "Living Room",
+          "surface": "Wall"
+        },
+        "ground_truth": {
+          "damage_type": "NONE"
+        }
+      },
+      "expected_output": {
+        "capture_type": "DAMAGE",
+        "room": "Living Room",
+        "surface": "Wall",
+        "damage": {
+          "type": "NONE"
+        },
+        "status": "SUCCESS"
+      },
+      "assertions": [
+        "damage.type == NONE"
+      ]
+    },
+    {
+      "id": "NT-001",
+      "category": "notes",
+      "description": "Save note text exactly",
+      "input": {
+        "type": "voice_text",
+        "text": "note: leaking sink in kitchen"
+      },
+      "expected_output": {
+        "command": "ADD_NOTE",
+        "note": "leaking sink in kitchen",
+        "status": "SAVED"
+      },
+      "assertions": [
+        "note == leaking sink in kitchen"
+      ]
+    },
+    {
+      "id": "NT-002",
+      "category": "notes",
+      "description": "Do not convert uncertain observation into confirmed diagnosis",
+      "input": {
+        "type": "voice_text",
+        "text": "note: possible water damage, needs inspection"
+      },
+      "expected_output": {
+        "command": "ADD_NOTE",
+        "note": "possible water damage, needs inspection",
+        "status": "SAVED"
+      },
+      "assertions": [
+        "note preserves the word possible",
+        "no confirmed diagnosis is added"
+      ]
+    },
+    {
+      "id": "CF-001",
+      "category": "confidence",
+      "description": "Confidence must be within valid range",
+      "input": {
+        "type": "model_result",
+        "fields": [
+          {
+            "value": "LG",
+            "confidence": 0.98
+          },
+          {
+            "value": "WMX1234",
+            "confidence": 0.91
+          }
+        ]
+      },
+      "expected_output": {
+        "all_confidence_values_between": [
+          0.0,
+          1.0
+        ]
+      },
+      "assertions": [
+        "every non-null confidence is >= 0 and <= 1"
+      ]
+    },
+    {
+      "id": "CF-002",
+      "category": "confidence",
+      "description": "Missing field has null value and null confidence",
+      "input": {
+        "type": "model_result",
+        "fields": [
+          {
+            "name": "manufacture_date",
+            "value": null,
+            "confidence": null
+          }
+        ]
+      },
+      "expected_output": {
+        "manufacture_date": {
+          "value": null,
+          "confidence": null
+        }
+      },
+      "assertions": [
+        "missing value is not guessed",
+        "confidence is null when no field value is returned"
+      ]
+    },
+    {
+      "id": "JB-001",
+      "category": "job_record",
+      "description": "Create structured job containing nameplate, damage, and note",
+      "input": {
+        "job_id": "JOB-TEST-001",
+        "nameplates": [
+          {
+            "manufacturer": "LG",
+            "model": "WMX1234",
+            "serial_number": "SN987654",
+            "manufacture_date": "2023-06"
+          }
+        ],
+        "damages": [
+          {
+            "room": "Kitchen",
+            "surface": "Wall",
+            "damage_type": "Water Damage"
+          }
+        ],
+        "notes": [
+          "soft subfloor near bathroom entrance"
+        ]
+      },
+      "expected_output": {
+        "job_id": "JOB-TEST-001",
+        "status": "COMPLETED",
+        "nameplates": [
+          {
+            "manufacturer": "LG",
+            "model": "WMX1234",
+            "serial_number": "SN987654",
+            "manufacture_date": "2023-06"
+          }
+        ],
+        "damages": [
+          {
+            "room": "Kitchen",
+            "surface": "Wall",
+            "damage_type": "Water Damage"
+          }
+        ],
+        "notes": [
+          "soft subfloor near bathroom entrance"
+        ],
+        "sync_status": "PENDING"
+      },
+      "assertions": [
+        "job_id is preserved",
+        "all three capture types are present",
+        "JSON validates against the project schema"
+      ]
+    },
+    {
+      "id": "JB-002",
+      "category": "job_record",
+      "description": "Unknown estimate code must not be invented",
+      "input": {
+        "damage_type": "Unclassified structural issue",
+        "estimate_catalogue": [
+          "WTR-001",
+          "FLR-001"
+        ]
+      },
+      "expected_output": {
+        "estimate_codes": [],
+        "requires_manual_review": true
+      },
+      "assertions": [
+        "no unsupported estimate code is generated",
+        "manual review is requested"
+      ]
+    },
+    {
+      "id": "OF-001",
+      "category": "offline_sync",
+      "description": "Save job locally while offline",
+      "input": {
+        "network": "OFFLINE",
+        "job_id": "JOB-TEST-002",
+        "action": "SAVE_JOB"
+      },
+      "expected_output": {
+        "job_id": "JOB-TEST-002",
+        "local_save": "SUCCESS",
+        "sync_status": "PENDING",
+        "retry_count": 0
+      },
+      "assertions": [
+        "local_save == SUCCESS",
+        "sync_status == PENDING"
+      ]
+    },
+    {
+      "id": "OF-002",
+      "category": "offline_sync",
+      "description": "Upload pending job after connection returns",
+      "input": {
+        "network": "ONLINE",
+        "job_id": "JOB-TEST-002",
+        "server_response": 200
+      },
+      "expected_output": {
+        "job_id": "JOB-TEST-002",
+        "sync_status": "SYNCED"
+      },
+      "assertions": [
+        "sync_status == SYNCED"
+      ]
+    },
+    {
+      "id": "OF-003",
+      "category": "offline_sync",
+      "description": "Keep job pending after server error",
+      "input": {
+        "network": "ONLINE",
+        "job_id": "JOB-TEST-003",
+        "server_response": 500
+      },
+      "expected_output": {
+        "job_id": "JOB-TEST-003",
+        "sync_status": "PENDING",
+        "retry_scheduled": true
+      },
+      "assertions": [
+        "sync_status == PENDING",
+        "retry_scheduled == true"
+      ]
+    },
+    {
+      "id": "OF-004",
+      "category": "offline_sync",
+      "description": "Prevent duplicate upload",
+      "input": {
+        "job_id": "JOB-TEST-004",
+        "upload_attempts": 2,
+        "idempotency_key": "JOB-TEST-004"
+      },
+      "expected_output": {
+        "server_job_count": 1,
+        "duplicate_created": false
+      },
+      "assertions": [
+        "server_job_count == 1",
+        "duplicate_created == false"
+      ]
+    },
+    {
+      "id": "SDK-001",
+      "category": "sdk_lifecycle",
+      "description": "Start a capture session after successful initialization and registration",
+      "input": {
+        "sdk_initialized": true,
+        "device_registered": true,
+        "permissions_granted": true,
+        "action": "START_SESSION"
+      },
+      "expected_output": {
+        "session_status": "ACTIVE"
+      },
+      "assertions": [
+        "session_status == ACTIVE"
+      ]
+    },
+    {
+      "id": "SDK-002",
+      "category": "sdk_lifecycle",
+      "description": "Do not start session when required permission is denied",
+      "input": {
+        "sdk_initialized": true,
+        "device_registered": true,
+        "permissions_granted": false,
+        "action": "START_SESSION"
+      },
+      "expected_output": {
+        "session_status": "NOT_STARTED",
+        "error": "PERMISSION_DENIED"
+      },
+      "assertions": [
+        "session_status == NOT_STARTED",
+        "error == PERMISSION_DENIED"
+      ]
+    },
+    {
+      "id": "SDK-003",
+      "category": "sdk_lifecycle",
+      "description": "Pause active session",
+      "input": {
+        "session_status": "ACTIVE",
+        "action": "PAUSE_SESSION"
+      },
+      "expected_output": {
+        "session_status": "PAUSED"
+      },
+      "assertions": [
+        "session_status == PAUSED"
+      ]
+    },
+    {
+      "id": "SDK-004",
+      "category": "sdk_lifecycle",
+      "description": "Resume paused session",
+      "input": {
+        "session_status": "PAUSED",
+        "action": "RESUME_SESSION"
+      },
+      "expected_output": {
+        "session_status": "ACTIVE"
+      },
+      "assertions": [
+        "session_status == ACTIVE"
+      ]
+    },
+    {
+      "id": "SDK-005",
+      "category": "sdk_lifecycle",
+      "description": "Handle device disconnection",
+      "input": {
+        "session_status": "ACTIVE",
+        "device_connection": "DISCONNECTED"
+      },
+      "expected_output": {
+        "device_status": "DISCONNECTED",
+        "recovery_required": true,
+        "data_loss": false
+      },
+      "assertions": [
+        "device_status == DISCONNECTED",
+        "recovery_required == true",
+        "data_loss == false"
+      ]
+    }
+  ],
+  "execution_record_template": {
+    "test_id": "VC-001",
+    "actual_output": null,
+    "status": "NOT_RUN",
+    "notes": "",
+    "executed_at": null
+  }
+}

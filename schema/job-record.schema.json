@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fieldcapture.local/schema/job-record-v1.json",
+  "title": "FieldCapture Job Record",
+  "type": "object",
+  "required": ["schemaVersion", "jobId", "createdAt", "status", "observations", "evidence", "draftLineItems"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "jobId": { "type": "string", "format": "uuid" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "status": { "enum": ["draft", "reviewed"] },
+    "observations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/observation" }
+    },
+    "evidence": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/evidence" }
+    },
+    "draftLineItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "description", "quantity", "unit", "confidence", "evidenceIds", "requiresReview"],
+        "properties": {
+          "code": { "type": "string", "enum": ["WTR-MAP", "WTR-DRY", "WTR-CON", "WTR-REM", "WTR-DMO", "DRY-CUT", "DRY-RPL", "INS-RPL", "FLR-RMV", "FLR-RPL", "CAB-DET", "CLN-ANT"] },
+          "description": { "type": "string", "minLength": 1 },
+          "quantity": { "type": "number", "exclusiveMinimum": 0 },
+          "unit": { "enum": ["EA", "sq ft", "hour", "day", "room"] },
+          "confidence": { "$ref": "#/$defs/score" },
+          "evidenceIds": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+          "requiresReview": { "const": true }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "score": { "type": "number", "minimum": 0, "maximum": 1 },
+    "field": {
+      "type": "object",
+      "required": ["value", "confidence", "source"],
+      "properties": {
+        "value": { "type": ["string", "null"] },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "source": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["id", "fileName", "mimeType", "sha256", "capturedAt", "quality"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "fileName": { "type": "string" },
+        "mimeType": { "const": "image/jpeg" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "capturedAt": { "type": "string", "format": "date-time" },
+        "quality": {
+          "type": "object",
+          "required": ["accepted", "brightnessMean", "laplacianVariance", "edgeCoverage", "centerEdgeShare", "flags"],
+          "properties": {
+            "accepted": { "const": true },
+            "brightnessMean": { "type": "number", "minimum": 0, "maximum": 255 },
+            "laplacianVariance": { "type": "number", "minimum": 0 },
+            "edgeCoverage": { "type": "number", "minimum": 0, "maximum": 1 },
+            "centerEdgeShare": { "type": "number", "minimum": 0, "maximum": 1 },
+            "flags": { "type": "array", "maxItems": 0 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "observation": {
+      "type": "object",
+      "required": ["id", "kind", "createdAt"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "kind": { "enum": ["nameplate", "damage", "note"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "evidenceId": { "type": ["string", "null"], "format": "uuid" },
+        "nameplate": {
+          "type": ["object", "null"],
+          "properties": {
+            "make": { "$ref": "#/$defs/field" },
+            "model": { "$ref": "#/$defs/field" },
+            "serialNumber": { "$ref": "#/$defs/field" },
+            "manufactureDate": { "$ref": "#/$defs/field" }
+          }
+        },
+        "damage": {
+          "type": ["object", "null"],
+          "properties": {
+            "room": { "$ref": "#/$defs/field" },
+            "surface": { "$ref": "#/$defs/field" },
+            "damageType": { "$ref": "#/$defs/field" },
+            "roughSizeSqFt": { "$ref": "#/$defs/field" },
+            "visibleAreaPercent": { "$ref": "#/$defs/field" }
+          }
+        },
+        "note": {
+          "type": ["object", "null"],
+          "required": ["text", "room", "surface", "observation", "action"],
+          "properties": {
+            "text": { "type": "string" },
+            "room": { "$ref": "#/$defs/field" },
+            "surface": { "$ref": "#/$defs/field" },
+            "observation": { "$ref": "#/$defs/field" },
+            "action": { "$ref": "#/$defs/field" }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

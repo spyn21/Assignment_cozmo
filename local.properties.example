@@ -1,0 +1,8 @@
+# Copy to local.properties. These are DAT Developer Mode placeholders.
+mwdat_application_id=0
+mwdat_client_token=0
+
+# Optional. Use http://10.0.2.2:3000/api for the Android emulator.
+# On a physical phone use the PC's LAN IP and configure the receiver with SYNC_TOKEN.
+fieldcapture_sync_url=
+fieldcapture_sync_token=
