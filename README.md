@@ -1,4 +1,4 @@
-# FieldCapture
+# FieldCapture – Intelligent Property Inspection System
 
 FieldCapture is an Android prototype for turning a property walk-through into a reviewable job record. It integrates Meta's Wearables Device Access Toolkit (DAT) and Mock Device Kit, gates still captures on local image-quality heuristics, extracts appliance text on-device, structures voice notes, drafts conservative estimate codes, and keeps job/evidence files locally until an optional sync receiver is reachable.
 
